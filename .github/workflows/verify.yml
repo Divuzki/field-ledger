@@ -18,3 +18,4 @@ jobs:
           python manage.py runserver 127.0.0.1:8075 --noreload > server.log 2>&1 &
           for attempt in {1..30}; do curl -fsS localhost:8075/items && break || sleep 1; done
           python test_browser.py
+          python -m unittest test_protocol
