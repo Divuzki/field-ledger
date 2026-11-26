@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: fieldledger
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo
+    ports: ["127.0.0.1:55433:5432"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U demo -d fieldledger"]
+      interval: 1s
+      timeout: 3s
+      retries: 30

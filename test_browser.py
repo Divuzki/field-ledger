@@ -1,0 +1,35 @@
+import os
+from playwright.sync_api import sync_playwright,expect
+
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROME_PATH') or None)
+    inspector=browser.new_context(viewport={'width':390,'height':844})
+    supervisor=browser.new_context()
+    page=inspector.new_page()
+    other=supervisor.new_page()
+    for tab in [page,other]:
+        tab.goto('http://127.0.0.1:8075')
+        tab.wait_for_selector('article')
+        tab.evaluate("navigator.serviceWorker.ready")
+        tab.wait_for_function('!!navigator.serviceWorker.controller')
+    other.get_by_label('Demo role').select_option('Supervisor')
+    inspector.set_offline(True)
+    item=page.get_by_role('article',name='exit')
+    item.get_by_role('textbox').fill('Inspector saw obstruction')
+    item.get_by_text('Save finding').click()
+    expect(item.get_by_text('Pending',exact=False)).to_be_visible()
+    page.reload()
+    expect(item.get_by_role('textbox')).to_have_value('Inspector saw obstruction')
+    peer=other.get_by_role('article',name='exit')
+    peer.get_by_role('textbox').fill('Supervisor saw repairs')
+    peer.get_by_text('Save finding').click()
+    expect(peer.get_by_text('Synced · revision 1')).to_be_visible()
+    inspector.set_offline(False)
+    page.get_by_text('Sync now').click()
+    expect(item.get_by_text('Server: Supervisor saw repairs')).to_be_visible()
+    expect(item.get_by_text('Saved locally: Inspector saw obstruction')).to_be_visible()
+    item.get_by_role('textbox').fill('Repairs need reinspection')
+    item.get_by_text('Resolve with this finding').click()
+    expect(item.get_by_text('Synced · revision 2')).to_be_visible()
+    browser.close()
+
